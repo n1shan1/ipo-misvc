@@ -1,0 +1,205 @@
+{
+  "info": {
+    "name": "IPO Microservices API Collection",
+    "description": "Complete API collection for the IPO microservices system demonstrating event-driven architecture",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Application Service",
+      "item": [
+        {
+          "name": "Health Check",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8081/actuator/health",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8081",
+              "path": ["actuator", "health"]
+            },
+            "description": "Check if the Application Service is healthy and running"
+          }
+        },
+        {
+          "name": "Submit IPO Application",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "test-key-123",
+                "description": "Unique key to prevent duplicate submissions"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"investorId\": \"user123\",\n  \"lots\": 5,\n  \"userUpiId\": \"user@upi\"\n}"
+            },
+            "url": {
+              "raw": "http://localhost:8081/api/v1/ipo/testipo/apply",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8081",
+              "path": ["api", "v1", "ipo", "testipo", "apply"]
+            },
+            "description": "Submit a new IPO application. This demonstrates:\n- REST API design\n- Idempotency (duplicate prevention)\n- Event-driven architecture (sends message to Payment Service)"
+          }
+        },
+        {
+          "name": "Get Approved Applications",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8081/api/v1/ipo/testipo/applications",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8081",
+              "path": ["api", "v1", "ipo", "testipo", "applications"]
+            },
+            "description": "Get list of approved application IDs for an IPO. Used by the Allotment Service for lottery selection."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Payment Service",
+      "item": [
+        {
+          "name": "Bank Webhook - Approve Payment",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"applicationId\": \"{{applicationId}}\",\n  \"status\": \"APPROVED\",\n  \"bankReferenceId\": \"BANK_REF_12345\"\n}"
+            },
+            "url": {
+              "raw": "http://localhost:8082/api/v1/payments/webhook",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8082",
+              "path": ["api", "v1", "payments", "webhook"]
+            },
+            "description": "Simulate bank webhook notification for payment approval. This demonstrates:\n- External service integration\n- Webhook pattern\n- Event publishing to multiple services"
+          }
+        },
+        {
+          "name": "Bank Webhook - Reject Payment",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"applicationId\": \"{{applicationId}}\",\n  \"status\": \"FAILED\",\n  \"bankReferenceId\": \"BANK_REF_FAILED\"\n}"
+            },
+            "url": {
+              "raw": "http://localhost:8082/api/v1/payments/webhook",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8082",
+              "path": ["api", "v1", "payments", "webhook"]
+            },
+            "description": "Simulate bank webhook notification for payment rejection."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Complete Flow Test",
+      "item": [
+        {
+          "name": "1. Submit Application",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "flow-test-001"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"investorId\": \"testuser001\",\n  \"lots\": 3,\n  \"userUpiId\": \"testuser001@upi\"\n}"
+            },
+            "url": {
+              "raw": "http://localhost:8081/api/v1/ipo/testipo/apply",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8081",
+              "path": ["api", "v1", "ipo", "testipo", "apply"]
+            },
+            "description": "Step 1: Submit IPO application. Copy the applicationId from response for next steps."
+          }
+        },
+        {
+          "name": "2. Approve Payment (Webhook)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"applicationId\": \"PASTE_APPLICATION_ID_HERE\",\n  \"status\": \"APPROVED\",\n  \"bankReferenceId\": \"BANK_TEST_001\"\n}"
+            },
+            "url": {
+              "raw": "http://localhost:8082/api/v1/payments/webhook",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8082",
+              "path": ["api", "v1", "payments", "webhook"]
+            },
+            "description": "Step 2: Approve the payment via bank webhook. Replace PASTE_APPLICATION_ID_HERE with the ID from Step 1."
+          }
+        },
+        {
+          "name": "3. Check Approved Applications",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8081/api/v1/ipo/testipo/applications",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8081",
+              "path": ["api", "v1", "ipo", "testipo", "applications"]
+            },
+            "description": "Step 3: Verify the application is now approved and appears in the approved list."
+          }
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "applicationId",
+      "value": "",
+      "type": "string"
+    }
+  ]
+}
