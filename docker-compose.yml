@@ -11,6 +11,8 @@ services:
       - "5432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
+    networks:
+      - ipo-network
 
   activemq:
     image: rmohr/activemq
@@ -20,6 +22,76 @@ services:
     environment:
       ACTIVEMQ_ADMIN_LOGIN: admin
       ACTIVEMQ_ADMIN_PASSWORD: admin
+    networks:
+      - ipo-network
+
+  ipo-application-service:
+    build: ./ipo-application-service
+    ports:
+      - "8081:8081"
+    depends_on:
+      - postgres
+      - activemq
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/ipo_db
+      SPRING_DATASOURCE_USERNAME: postgres
+      SPRING_DATASOURCE_PASSWORD: password
+      SPRING_ACTIVEMQ_BROKER-URL: tcp://activemq:61616
+      SPRING_ACTIVEMQ_USER: admin
+      SPRING_ACTIVEMQ_PASSWORD: admin
+    networks:
+      - ipo-network
+
+  ipo-payment-service:
+    build: ./ipo-payment-service
+    ports:
+      - "8082:8082"
+    depends_on:
+      - postgres
+      - activemq
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/ipo_db
+      SPRING_DATASOURCE_USERNAME: postgres
+      SPRING_DATASOURCE_PASSWORD: password
+      SPRING_ACTIVEMQ_BROKER-URL: tcp://activemq:61616
+      SPRING_ACTIVEMQ_USER: admin
+      SPRING_ACTIVEMQ_PASSWORD: admin
+    networks:
+      - ipo-network
+
+  ipo-allotment-service:
+    build: ./ipo-allotment-service
+    ports:
+      - "8083:8083"
+    depends_on:
+      - postgres
+      - activemq
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/ipo_db
+      SPRING_DATASOURCE_USERNAME: postgres
+      SPRING_DATASOURCE_PASSWORD: password
+      SPRING_ACTIVEMQ_BROKER-URL: tcp://activemq:61616
+      SPRING_ACTIVEMQ_USER: admin
+      SPRING_ACTIVEMQ_PASSWORD: admin
+    networks:
+      - ipo-network
+
+  ipo-notification-service:
+    build: ./ipo-notification-service
+    ports:
+      - "8084:8084"
+    depends_on:
+      - activemq
+    environment:
+      SPRING_ACTIVEMQ_BROKER-URL: tcp://activemq:61616
+      SPRING_ACTIVEMQ_USER: admin
+      SPRING_ACTIVEMQ_PASSWORD: admin
+    networks:
+      - ipo-network
 
 volumes:
   postgres_data:
+
+networks:
+  ipo-network:
+    driver: bridge

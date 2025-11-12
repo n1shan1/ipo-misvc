@@ -212,25 +212,19 @@ main() {
     # Check prerequisites
     check_docker
 
-    # Clean everything
-    clean_services
+    # Start all services with Docker Compose
+    print_step "Starting all services with Docker Compose..."
+    docker-compose down -v 2>/dev/null || true
+    if docker-compose up --build -d; then
+        print_status "All services started successfully!"
+    else
+        print_error "Failed to start services with Docker Compose"
+        exit 1
+    fi
 
-    # Start infrastructure
-    start_infrastructure
-
-    # Build all services
-    print_step "Building all services..."
-    build_service "ipo-application-service" "ipo-application-service"
-    build_service "ipo-payment-service" "ipo-payment-service"
-    build_service "ipo-allotment-service" "ipo-allotment-service"
-    build_service "ipo-notification-service" "ipo-notification-service"
-
-    # Start services in order (dependencies first)
-    print_step "Starting services..."
-    start_service "ipo-application-service" "ipo-application-service"
-    start_service "ipo-payment-service" "ipo-payment-service"
-    start_service "ipo-allotment-service" "ipo-allotment-service"
-    start_service "ipo-notification-service" "ipo-notification-service"
+    # Wait for services to be ready
+    print_status "Waiting for services to be ready..."
+    sleep 30
 
     # Test connectivity
     test_services
@@ -238,10 +232,12 @@ main() {
     # Show instructions
     show_instructions
 
-    print_status "System is ready! Press Ctrl+C to stop all services."
+    print_status "System is ready! Run './stop-services.sh' to stop all services."
 
-    # Wait for user interrupt
-    wait
+    # Keep running
+    print_status "Press Ctrl+C to stop..."
+    trap 'print_step "Stopping services..."; docker-compose down; exit 0' INT
+    while true; do sleep 1; done
 }
 
 # Run main function

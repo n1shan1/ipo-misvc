@@ -31,28 +31,6 @@ print_step() {
 echo "🛑 Stopping IPO Microservices System..."
 echo "======================================="
 
-# Stop service processes
-print_step "Stopping service processes..."
-for pid_file in *.pid; do
-    if [ -f "$pid_file" ]; then
-        service_name=$(basename "$pid_file" .pid)
-        pid=$(cat "$pid_file")
-        if kill -0 $pid 2>/dev/null; then
-            print_status "Stopping $service_name (PID: $pid)..."
-            kill $pid
-            # Wait for process to stop
-            sleep 2
-            if kill -0 $pid 2>/dev/null; then
-                print_warning "Force killing $service_name..."
-                kill -9 $pid
-            fi
-        else
-            print_warning "$service_name (PID: $pid) was not running"
-        fi
-        rm "$pid_file"
-    fi
-done
-
 # Stop infrastructure
 print_step "Stopping infrastructure..."
 if command -v docker-compose &> /dev/null; then
@@ -62,7 +40,7 @@ else
     print_warning "docker-compose not found, skipping infrastructure cleanup"
 fi
 
-# Clean up log files
+# Clean up log files (if any)
 print_step "Cleaning up log files..."
 rm -f *.log
 
